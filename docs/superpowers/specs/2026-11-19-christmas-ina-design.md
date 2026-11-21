@@ -20,7 +20,9 @@ Christmas. It's for fun, like the other variations.
   - **Takodachis:** a small Santa hat in place of the halo. About one in four wears
     reindeer antlers and a red nose instead. Held takodachis wear hats. With cat
     ears, the hat goes over them and the tips peek out.
-  - **Ao-chan:** a red ribbon and bow, like a wrapped present, also in her show.
+  - **Ao-chan:** a red ribbon and bow, like a wrapped present, also in her show. Nerd Ina's
+    World domINAtion show is Santa red instead of black, with white-fur flames and
+    candy-cane tendrils, and Ina says "MERRY DOMINATION" (`2026-11-20-christmas-ao-show-design.md`).
   - **Sky:** half the marks become snowflakes, and a light snowfall drifts down
     while Ina is up, fainter over the conversation. Asleep, the flakes hold still
     like the marks. A redraw restarts them, as it does the marks' blinks.

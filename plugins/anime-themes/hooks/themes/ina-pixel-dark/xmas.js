@@ -29,7 +29,7 @@ export const XMAS_CAT = ['MERRY\nNYASMAS~', 'JINGLE PAWS~', 'HO HO HO, NYA~', 'L
 /** Extra wake lines for nerd Ina. */
 export const XMAS_WAKE = ['HO HO HO!', 'MERRY\nCHRISTMAS!']
 /** The present show's line, hers and cat Ina's. */
-export const XMAS_SHOW = { nerd: "A PRESENT\nFOR NINOMAE\nINA'NIS!", cat: "A PRESENT\nFOR NINYOMANYO\nNINYA'NIS!" }
+export const XMAS_SHOW = { nerd: "A PRESENT\nFOR NINOMAE\nINA'NIS!", cat: "A PRESENT\nFOR NINYOMANYO\nNINYA'NIS!", ao: 'MERRY\nDOM{INA}TION' }
 
 // How far her speech bubbles rise to clear the hat.
 export const XMAS_LIFT = 5

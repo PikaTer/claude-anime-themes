@@ -1138,6 +1138,43 @@ test('a festive Zoltraak beam is Christmas colored and sparkles, a plain one is 
   expect(plain.css).not.toContain('.v-bs{')
 })
 
+test("a festive Ao-chan show is Santa red with candy-cane tendrils and its own line, a plain one is none of it, and cat Ina's love show is unchanged", () => {
+  const say = (_: string, bottom: number) => `[${_}|${bottom}]`
+  const plain = showParts('ao', { say, mouth: '', nerd: true })
+  const merry = showParts('ao', { say, mouth: '', nerd: true, festive: true })
+  const love = showParts('ao', { say, mouth: '', nerd: false, cat: true })
+  const loveMerry = showParts('ao', { say, mouth: '', nerd: false, cat: true, festive: true })
+
+  expect(plain.front).toContain('WORLD')
+  expect(plain.under).toContain('#000000')
+  expect(plain.back).not.toContain('stroke-dasharray')
+  expect(plain.back).not.toContain('r="120"')
+  expect(plain.css).not.toContain('.sn{')
+  expect(merry.front).toContain(XMAS_SHOW.ao)
+  expect(merry.front).not.toContain('WORLD')
+  expect(merry.under).toContain('#3a0008')
+  expect(merry.under).not.toContain('#000000')
+  // Two tendrils a side, in each of the aura's two frames.
+  expect(merry.back.match(/stroke-dasharray="4 4"/g)).toHaveLength(4)
+  expect(merry.back).not.toContain('#8e5fd0')
+  expect(merry.back).toContain('#c9183a')
+  // The big glow stays put where she lands: it is not inside the bobbing book.
+  expect(merry.back.indexOf('r="120"')).toBeLessThan(merry.back.indexOf('class="v-hov"'))
+  expect(merry.css).toContain('.sn{')
+  expect(merry.css).toContain('prefers-reduced-motion:no-preference')
+  // Cat Ina's love show is pink, festive or not (festive, Ao-chan only wears her ribbon).
+  expect(loveMerry.under).toBe(love.under)
+  expect(loveMerry.over).toBe(love.over)
+  expect(loveMerry.css).toBe(love.css)
+  expect(loveMerry.front).toBe(love.front)
+  expect(loveMerry.back).not.toContain('r="120"')
+})
+
+test('the festive Ao-chan show line and the ribbon drawn on her still fit the font', () => {
+  expect(missingGlyphs()).toEqual([])
+  expect(XMAS_SHOW.ao.split('\n').every(row => row.replace(/[{}]/g, '').length <= 'WHAT IN THE WORLD'.length)).toBe(true)
+})
+
 test('the festive present stands higher than the trophy, and its line with it', () => {
   const say = (_: string, bottom: number) => `[${_}|${bottom}]`
   const present = showParts('trophy', { say, mouth: '', nerd: true, festive: true })

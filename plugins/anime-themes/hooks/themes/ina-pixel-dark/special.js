@@ -7,7 +7,7 @@
 
 import { AO_AT, AO_CLOSED, AO_OPEN } from './ao.js'
 import { aoCat } from './cat.js'
-import { grid, line, mirror, plot, px, round, rows } from './pixels.js'
+import { PAL, grid, line, mirror, plot, px, round, rows } from './pixels.js'
 import { XMAS_SHOW, aoRibbon, presentArt } from './xmas.js'
 
 /** How long a show lasts, in seconds. */
@@ -136,6 +136,26 @@ function aura(phase) {
 
   return px(rows(cells), BOOK_C[0] - cx, BOOK_C[1] - cy)
 }
+
+// Christmas: the same flames, in Santa's colors, crimson over a dark wine core with
+// white fur at their tips, their embers cream and white; and four candy-cane
+// tendrils lashing out of them (two a side, a little different in each frame):
+// a white stroke with a dashed red one over it, so they cost a few characters.
+const AURA_XMAS = { [PAL.l]: '#ffffff', [PAL.A]: '#c9183a', [PAL.N]: '#3a0612', [PAL.P]: '#fff3c0', [PAL.R]: '#ffffff' }
+const xmasAura = art => Object.entries(AURA_XMAS).reduce((out, [from, to]) => out.replaceAll(from, to), art)
+function tendril(side, phase) {
+  const points = Array.from({ length: 17 }, (_, i) => {
+    const s = i / 16
+    const x = BOOK_C[0] + side * (8 + (side > 0 ? 24 : 40) * s) + 2 * Math.sin(7 * s + phase)
+    const y = BOOK_C[1] - 2 - 18 * s + (side > 0 ? 6 : 14) * Math.sin(4 * s + phase + 1)
+
+    return `${Math.round(x)} ${Math.round(y)}`
+  })
+  const d = `M${points.join('L')}`
+
+  return `<path d="${d}" fill="none" stroke="#ffffff" stroke-width="3"/><path d="${d}" fill="none" stroke="#d8344a" stroke-width="3" stroke-dasharray="4 4"/>`
+}
+const TENDRILS = [tendril(1, 0) + tendril(-1, 0.6), tendril(1, 1.6) + tendril(-1, 2.2)]
 
 // Nerd Ina's lenses glare red while Ao-chan rules.
 const GLARE = ['.ooooo.', 'oPPPPPo', 'oPwPPPo', 'oPPPPPo', 'oPPPPPo', 'oPPPPPo', '.ooooo.']
@@ -314,7 +334,7 @@ const BARRIER = (() => {
 // Drawn once, while a show plays.
 const ART = {
   trophy: { rays: [sunburst(0), sunburst(Math.PI / 8)] },
-  ao: { aura: [aura(0), aura(2.4)], love: [heartAura(0), heartAura(0.08)] },
+  ao: { aura: [aura(0), aura(2.4)], xmas: [xmasAura(aura(0)), xmasAura(aura(2.4))], love: [heartAura(0), heartAura(0.08)] },
   zoltraak: { circle: [magicCircle(0), magicCircle(Math.PI / 12)] },
 }
 
@@ -356,7 +376,8 @@ const SKY_LINE = { bottom: ZC[1] + 4, right: ZC[0] - 18 }
  */
 export function showParts(kind, { say, mouth, nerd, cat = false, aim = 'left', festive = false }) {
   const present = festive && kind === 'trophy'
-  const text = present ? XMAS_SHOW[cat ? 'cat' : 'nerd'] : ((cat ? SHOW_SAY_CAT[kind] : undefined) ?? SHOW_SAY[kind])
+  const merry = festive && kind === 'ao' && !cat
+  const text = present ? XMAS_SHOW[cat ? 'cat' : 'nerd'] : merry ? XMAS_SHOW.ao : ((cat ? SHOW_SAY_CAT[kind] : undefined) ?? SHOW_SAY[kind])
   // Cat ears on the trophy, and Ao-chan's ears and tail, push her line up a little.
   const foot = LINE_FOOT[kind] - (cat ? (kind === 'trophy' && !present ? 4 : kind === 'ao' ? 8 : 0) : 0) - (present ? PRESENT_LIFT : 0)
   const ribbon = festive ? aoRibbon(BOOK_AT) : ''
@@ -403,23 +424,27 @@ export function showParts(kind, { say, mouth, nerd, cat = false, aim = 'left', f
     }
   }
   if (kind === 'ao') {
-    const [a, b] = ART.ao.aura
+    const [a, b] = merry ? ART.ao.xmas : ART.ao.aura
+    // Festive, the flood is Santa red and the glow is big: it sits still where she lands, not on her bobbing book.
+    const glow = `<circle class="v-glow" cx="${BOOK_C[0]}" cy="${BOOK_C[1]}" r="${merry ? 120 : 44}" fill="url(#v-ag)"/>`
 
     return {
-      under: window('v-dim', '#000000'),
-      over: window('v-fl', '#ff2a5a'),
+      under: window('v-dim', merry ? '#3a0008' : '#000000'),
+      over: window('v-fl', merry ? '#ffd0d8' : '#ff2a5a'),
       back:
-        '<radialGradient id="v-ag"><stop offset="0" stop-color="#a0124a" stop-opacity=".9"/><stop offset=".55" stop-color="#4a0b4a" stop-opacity=".55"/><stop offset="1" stop-color="#120618" stop-opacity="0"/></radialGradient>' +
+        (merry
+          ? '<radialGradient id="v-ag"><stop offset="0" stop-color="#ff1a3a" stop-opacity=".9"/><stop offset=".55" stop-color="#6a0a20" stop-opacity=".55"/><stop offset="1" stop-color="#200008" stop-opacity="0"/></radialGradient>' + glow
+          : '<radialGradient id="v-ag"><stop offset="0" stop-color="#a0124a" stop-opacity=".9"/><stop offset=".55" stop-color="#4a0b4a" stop-opacity=".55"/><stop offset="1" stop-color="#120618" stop-opacity="0"/></radialGradient>') +
         `<g class="v-fly"><g class="v-hov">` +
-        `<circle class="v-glow" cx="${BOOK_C[0]}" cy="${BOOK_C[1]}" r="44" fill="url(#v-ag)"/>` +
-        `<g class="v-aura"><g class="v-r1">${a}</g><g class="v-r2">${b}</g></g>` +
+        (merry ? '' : glow) +
+        `<g class="v-aura"><g class="v-r1">${a}${merry ? TENDRILS[0] : ''}</g><g class="v-r2">${b}${merry ? TENDRILS[1] : ''}</g></g>` +
         `<g class="v-aoc">${px(AO_CLOSED, ...BOOK_AT)}${ribbon}</g>` +
         `<g class="v-aoo">${px(AO_OPEN, ...BOOK_AT)}<circle class="v-eye" cx="${PAGE_EYE[0]}" cy="${PAGE_EYE[1]}" r="3" fill="#ff2a5a"/></g>` +
         `</g></g>`,
       front: `<g class="v-say">${line}</g>`,
       face: talk + (nerd ? `<g class="v-red">${RED_LENSES}</g>` : ''),
       defs: `<g id="v-tf">${FEAR}</g><g id="v-ex">${ALARM}</g><g id="v-arm">${ARMS_UP}</g>`,
-      css: AO_SHOW_CSS,
+      css: merry ? AO_SHOW_CSS + AO_XMAS_CSS : AO_SHOW_CSS,
     }
   }
   const [a, b] = ART.zoltraak.circle
@@ -500,6 +525,13 @@ const AO_SHOW_CSS = `${BASE_CSS}
 .v-up{animation:vblink .8s steps(1) ${atk(2.2)} 5}
 @keyframes vfly{from{transform:translate(${FLY[0]}px,${FLY[1]}px)}}
 @keyframes vland{to{transform:translate(${FLY[0]}px,${FLY[1]}px)}}
+`.replaceAll('\n', '')
+
+// Christmas: the window floods red rather than black, and the snow comes thicker and
+// quicker (only where motion is allowed, since it stands still otherwise).
+const AO_XMAS_CSS = `
+.v-dim{--f:.5}
+@media (prefers-reduced-motion:no-preference){.sn{fill:#ffffff;opacity:.75}.sn rect{animation-duration:calc(var(--p)*.35)}}
 `.replaceAll('\n', '')
 
 // The love show: Ao-chan's, gentler. The window blushes faintly instead of

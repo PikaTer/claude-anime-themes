@@ -18,12 +18,12 @@ export async function cases(themeDir, { width, height, insets }) {
 
   const still = (name, scene, hold, festive) => (out[name] = [{ t: 0, svg: sized(scene, hold, festive) }])
   // Each change is made `ms` in and carried on from what was playing, as the app does.
-  const changes = (name, start, steps) => {
+  const changes = (name, start, steps, festive = false) => {
     let scene = start
-    out[name] = [{ t: 0, svg: sized(scene) }]
+    out[name] = [{ t: 0, svg: sized(scene, NONE, festive) }]
     for (const [ms, change] of steps) {
       scene = carry(scene, change(scene, ms), ms)
-      out[name].push({ t: (ms - T0) / 1000, svg: sized(scene) })
+      out[name].push({ t: (ms - T0) / 1000, svg: sized(scene, NONE, festive) })
     }
   }
   const first = want => {
@@ -121,6 +121,10 @@ export async function cases(themeDir, { width, height, insets }) {
   for (const [kind, form] of [['trophy', 'nerd'], ['ao', 'nerd'], ['zoltraak', 'frieren'], ...(cat ? [['trophy', 'cat'], ['ao', 'cat']] : [])]) {
     still(`xmas-${kind}${form === 'cat' ? '-cat' : ''}-t3`, show(at(form, false, 3), kind), XMAS, true)
   }
+  // Christmas World domINAtion, the red flood and candy-cane tendrils, with none and many takodachis.
+  for (const takos of [0, 8]) {
+    still(`xmas-ao-t${takos}`, show(at('nerd', false, takos), 'ao'), XMAS, true)
+  }
   // Redrawn mid-show: a takodachi joins, another leaves, the turn ends.
   for (const [kind, form] of [['trophy', 'nerd'], ['ao', 'nerd'], ['zoltraak', 'frieren'], ...(cat ? [['trophy', 'cat'], ['ao', 'cat']] : [])]) {
     changes(`${kind}${form === 'cat' ? '-cat' : ''}-redrawn`, show(at(form, false, 2), kind), [
@@ -129,6 +133,12 @@ export async function cases(themeDir, { width, height, insets }) {
       [T0 + 2200, s => doze(s, 'end', 'done')],
     ])
   }
+
+  changes('xmas-ao-redrawn', show(at('nerd', false, 2), 'ao'), [
+    [T0 + 1000, s => join(s, 'late')],
+    [T0 + 1600, s => leave(s, 'agent-0')],
+    [T0 + 2200, s => doze(s, 'end', 'done')],
+  ], true)
 
   return out
 }
