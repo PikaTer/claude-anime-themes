@@ -619,6 +619,11 @@ function takodachi(tako, wahs, show, cat, festive) {
   )
 }
 
+// The loops of sprites kept in <defs> (a takodachi's laptop or cookie, Ao-chan's
+// flutter) and a staff's glint run only under `--run`: a takodachi that is in or
+// on, or Ao-chan flipping open. Otherwise they are paused, so the templates
+// themselves, and a takodachi that has left, do not keep the backdrop redrawing
+// every frame while Ina sleeps.
 const CSS = `
 .ina-s{transform:scale(5)}.tako-s{transform:scale(4)}.hk{transform:scale(.8)}
 @media (max-width:700px){.ina-s{transform:scale(3)}.tako-s{transform:scale(2)}.hk{transform:scale(.6667)}}
@@ -682,7 +687,7 @@ const CSS = `
 @keyframes rise{from{opacity:1}to{transform:translateY(-16px);opacity:0}}
 @keyframes beam{0%{opacity:.2;transform:scaleX(.15)}45%{opacity:1;transform:none}to{opacity:0;transform:scaleX(.6)}}
 @keyframes twinkle{0%,to{opacity:0}50%{opacity:1}}
-@keyframes cover{0%{transform:translateY(100px)}35%,65%{transform:none}to{transform:translateY(100px)}}
+@keyframes cover{0%{transform:translateY(100px)}35%,65%{transform:translateY(-6px)}to{transform:translateY(100px)}}
 @keyframes glint{0%,10%{opacity:1}11%,to{opacity:0}}
 @keyframes on{from,to{opacity:1}}
 @keyframes off{from,to{opacity:0}}
@@ -709,6 +714,7 @@ const CSS = `
 @keyframes pulse{50%{opacity:.7}}
 @keyframes blink{0%,35%,to{opacity:0}45%,85%{opacity:var(--o)}}
 ${AO_CSS}
+.al,.ar,.cookie,.crumb,.af,.glint{animation-play-state:var(--run,paused)}.in,.on,.aop{--run:running}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 `.replaceAll('\n', '')
 
