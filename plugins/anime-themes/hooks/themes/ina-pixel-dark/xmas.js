@@ -133,17 +133,23 @@ export const SNOWFLAKE = ['....z....', '.z..z..z.', '..z.z.z..', '...zzz...', 'z
 // the conversation's words sit, as the marks are. They fall only while Ina is
 // up; otherwise each holds still where it is. A redraw starts each one again
 // from its own spot, as it does each mark's blink.
+//
+// While Ina is not up, a flake has no animation at all, only a still offset
+// (`--fall`, how far through its fall `--t` starts it). A paused animation would
+// hold the same spot, but the app keeps redrawing a backdrop that holds any
+// animation, paused or not, every frame.
 export const SNOW = `<g class="sn">${Array.from({ length: 24 }, (_, i) => {
   const x = (i * 37 + 11) % 100
   const y = (i * 53 + 7) % 100
   const period = 16 + ((i * 7) % 9)
+  const start = (i * 5.3) % period | 0
 
-  return `<rect x="${x}%" y="${y}%" width="3" height="3"${x > 24 && x < 72 ? ' opacity=".5"' : ''} style="--y:${y}vh;--p:${period}s;--t:-${(i * 5.3) % period | 0}s"/>`
+  return `<rect x="${x}%" y="${y}%" width="3" height="3"${x > 24 && x < 72 ? ' opacity=".5"' : ''} style="--y:${y}vh;--p:${period}s;--t:-${start}s;--fall:${(start / period).toFixed(4)}"/>`
 }).join('')}</g>`
 
 export const XMAS_CSS = `
 .sn{fill:#e8e4f5;opacity:.4}
-.sn rect{animation:snow var(--p) linear var(--t) infinite paused}
-.wake .sn rect,.work .sn rect{animation-play-state:running}
+.sn rect{transform:translateY(calc(var(--fall) * (100vh + 6px) - var(--y) - 6px))}
+.wake .sn rect,.work .sn rect{animation:snow var(--p) linear var(--t) infinite}
 @keyframes snow{from{transform:translateY(calc(-1 * var(--y) - 6px))}to{transform:translateY(calc(100vh - var(--y)))}}
 `.replaceAll('\n', '')

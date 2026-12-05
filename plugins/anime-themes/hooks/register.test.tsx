@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 
 import { lands } from './themes/ina-pixel-dark'
-import { ASLEEP, HOLD, ask, carry, cheer, doze, draw, festiveSession, join, leave, missingGlyphs, rest, resume, speechMarkup, wake } from './themes/ina-pixel-dark/scene.js'
+import { ASLEEP, HOLD, ask, carry, cheer, doze, draw, drawStill, festiveSession, join, leave, missingGlyphs, rest, resume, speechMarkup, still, wake } from './themes/ina-pixel-dark/scene.js'
 import { BAUBLE_SIZE, XMAS_CAT, XMAS_SAY, XMAS_SHOW, XMAS_WAKE } from './themes/ina-pixel-dark/xmas.js'
 import { showParts } from './themes/ina-pixel-dark/special.js'
 import { CAT_SAY } from './themes/ina-pixel-dark/cat.js'
@@ -91,6 +91,93 @@ test('Ina sleeps still, works the main turn, waits on a question, and each subag
   expect(takos(dozing)).toBe(0)
   // The turn ended on a question: her line stands while she sleeps.
   expect(dozing).toContain('class="say" style="opacity:1"')
+})
+
+// The desktop app redraws a backdrop whose markup holds any animation every
+// frame, paused or long over: at 5K, about half the GPU while Ina slept.
+const MOVES = /animation|@keyframes/
+
+test('once Ina has dozed off and nothing moves, her scene is drawn with no animation in it, until the next change', async ($, on) => {
+  mock.store(on)
+  const clock = mock.clock(on, { now: T })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('theme.set', () => ({ value: { isDrawn: true, requestId: 'backdrop' } }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+
+  const source = async () => {
+    const ui = await $.ui.mount(BACKDROP)
+    const svg = await ui.find({ type: 'Svg' })
+    await ui.unmount()
+
+    return String(svg?.props.source)
+  }
+
+  // A session starts asleep, and is drawn still once nothing has changed for a while.
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await clock.advance(13_000)
+  expect(await source()).not.toMatch(MOVES)
+
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  expect(await source()).toMatch(MOVES)
+  await $.turn.complete({ ...DONE, answer: 'Shall I go on?', turnId: 't1' })
+  // Dozing off plays first.
+  const dozing = await source()
+  expect(dozing).toContain('class="doze"')
+  expect(dozing).toMatch(MOVES)
+  await clock.advance(5000)
+  expect(await source()).toMatch(MOVES)
+
+  // Then she sleeps still, her question standing.
+  await clock.advance(8000)
+  const settled = await source()
+  expect(settled).not.toMatch(MOVES)
+  expect(settled).toContain('class="sleep"')
+  expect(settled).toContain('class="say" style="opacity:1"')
+
+  // A takodachi at work keeps the scene moving while she sleeps, and its leaving settles it.
+  await $.turn.start({ text: 'dig', turnId: 't2', agentId: 'a1' })
+  await clock.advance(20_000)
+  expect(await source()).toMatch(MOVES)
+  await $.turn.complete({ ...DONE, answer: 'found it', turnId: 't2', agentId: 'a1' })
+  await clock.advance(13_000)
+  const left = await source()
+  expect(left).not.toMatch(MOVES)
+  expect(takos(left)).toBe(0)
+
+  // A new turn moves again at once.
+  await $.turn.start({ text: 'more', turnId: 't3' })
+  expect(await source()).toMatch(MOVES)
+})
+
+test('a still scene looks as the scene it settles from ends: every moving part has its resting place', () => {
+  const work = (id: string) => ({ ...wake(ASLEEP, id), ina: 'work', cue: 'none', special: null }) as Scene
+
+  for (let i = 0; i < 40; i++) {
+    for (const cue of ['done', 'ask', 'stop', 'oops'] as const) {
+      const dozed = doze(work(`w${i}`), `d${i}`, cue)
+      const settled = still(dozed)
+
+      expect(settled).toBeDefined()
+      // She ends asleep, as nerd Ina, Ao-chan gone home, with her lines kept.
+      expect(settled?.ina).toBe('sleep')
+      expect(settled?.form).toBe('nerd')
+      expect(settled?.ao).toBe(false)
+      expect(settled?.cue).toBe(dozed.cue)
+      expect(settled?.seed).toBe(dozed.seed)
+      for (const festive of [false, true]) {
+        expect(drawStill(dozed, undefined, HOLD, festive)).not.toMatch(MOVES)
+      }
+    }
+  }
+  // Anything still playing or at work is not still.
+  expect(still(work('w'))).toBeUndefined()
+  expect(still(join(doze(work('w'), 'd'), 'a1'))).toBeUndefined()
+  expect(still(cheer(work('w'), 'x', T))).toBeUndefined()
+  expect(drawStill(work('w'))).toBeUndefined()
+  // A takodachi that has left is gone.
+  expect(still(leave(join(doze(work('w'), 'd'), 'a1'), 'a1'))?.takos).toEqual([])
 })
 
 test('the sprites stand clear of the side panels, as /ina-insets says, and at the edges on a phone', async ($, on) => {

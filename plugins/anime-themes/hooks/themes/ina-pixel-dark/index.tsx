@@ -4,7 +4,7 @@ import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 import type { Ending, Insets, Scene } from '../../../types'
 import { makeColors } from '../../make-colors.js'
 import type { Theme } from '../theme.js'
-import { ASLEEP, HOLD, ask, carry, cheer, doze, draw, festiveSession, join, leave, rest, resume, showEnds, wake } from './scene.js'
+import { ASLEEP, HOLD, ask, carry, cheer, doze, draw, drawStill, festiveSession, join, leave, rest, resume, showEnds, still, wake } from './scene.js'
 
 const PLUGIN = 'anime-themes'
 const SCENE = 'ina'
@@ -39,6 +39,10 @@ const LOOK: ThemeSetArgs = {
 const scene = atom({ plugin: 'anime-themes', key: 'ina-scene' } as const, ASLEEP, { shape: 'scene-7' })
 // Christmas Ina: in November and December, one session in two, rolled as it starts.
 const xmas = atom({ plugin: 'anime-themes', key: 'ina-xmas' } as const, false)
+// The scene, as JSON, once it has settled and is drawn still: with no animation
+// in its markup, since the desktop app redraws a backdrop that holds any, paused
+// or long over, every frame. Any other scene is drawn as it plays.
+const quiet = atom({ plugin: 'anime-themes', key: 'ina-still' } as const, '')
 
 // The desktop app draws its sidebar and its right-hand panel over the backdrop:
 // the takodachis and Ina stand this far in, past them. `/ina-insets` changes it.
@@ -67,6 +71,32 @@ export function lands(tool: string, input: unknown): boolean {
 
 // How long after a show ends Ina has surely dozed off, if she was going to.
 const AFTER = 6000
+// How long after a change all it plays is over: a doze, her lines, a takodachi
+// walking off. The longest, cat Ina asking back before she dozes, is about 8 s.
+const QUIET = 12000
+
+// Changes made since this module loaded: a wait for quiet that a later change
+// overtook gives way to that one's own.
+let changes = 0
+
+/**
+ * Once the scene stands unchanged for `QUIET`, after any show and its rest, it
+ * is drawn still, if it has settled (see `still`): nothing in it would move.
+ */
+async function settleLater($: EngineInterface) {
+  const mine = ++changes
+  const [now, ms] = await Promise.all([read($, scene), $.clock.now().then(time => time, () => undefined)])
+  const ends = showEnds(now)
+  const show = ends === undefined || ms === undefined ? 0 : Math.max(0, ends + AFTER - ms)
+
+  $.clock.after(show + QUIET, async () => {
+    const later = await read($, scene)
+
+    if (mine === changes && still(later) !== undefined) {
+      await update($, quiet, () => JSON.stringify(later))
+    }
+  })
+}
 
 /**
  * Changes Ina's scene at the clock's time (`ms`), a show that is playing carried
@@ -96,6 +126,7 @@ async function change($: EngineInterface, fn: (now: Scene, ms: number | undefine
       }
     })
   }
+  await settleLater($)
 }
 
 const USAGE = 'Usage: /ina-insets <left> <right>, in pixels from the window edges (0 0 with the side panels closed).'
@@ -104,6 +135,7 @@ const USAGE = 'Usage: /ina-insets <left> <right>, in pixels from the window edge
 export async function startIna($: EngineInterface) {
   // A reload or a resumed session meets what ran before it: that is over.
   await update($, scene, () => ASLEEP)
+  await settleLater($)
   // Rolled on the session's id, so a reload of the same session rolls the same
   // way. Where the time or the id can't be read, it is not festive.
   const festive = await Promise.all([$.clock.now(), $.session.id()]).then(
@@ -190,6 +222,7 @@ export const registerIna: Register = on => {
     // A phone has no side panels.
     const edges = e.surface === 'mobile' ? undefined : await read($, insets)
     const festive = await read($, xmas)
+    const settled = (await read($, quiet)) === JSON.stringify(now)
     const busy = now.takos.filter(tako => tako.phase !== 'out').length
     const awake = now.ina !== 'sleep' && now.ina !== 'doze'
     const shows = { trophy: 'raising a gold trophy', ao: 'with Ao-chan rising over her in a dark aura', zoltraak: 'casting Zoltraak' }
@@ -197,7 +230,7 @@ export const registerIna: Register = on => {
 
     return (
       <Svg
-        source={draw(now, edges, HOLD, festive)}
+        source={(settled ? drawStill(now, edges, HOLD, festive) : undefined) ?? draw(now, edges, HOLD, festive)}
         alt={`A pixel Ina, ${!awake ? 'asleep' : now.ina === 'wait' ? 'waiting for an answer' : now.form === 'frieren' ? 'summoned as Frieren, elf ears and all' : now.form === 'cat' ? "transformed into Ninyomanyo Ninya'nis, cat ears and all" : 'working in nerd glasses'}${festive ? ', in a Santa hat' : ''}${awake && now.ao ? ', with Ao-chan the grimoire' : ''}${showing}${busy > 0 ? `, and ${busy} takodachi at work` : ''}`}
       />
     )
