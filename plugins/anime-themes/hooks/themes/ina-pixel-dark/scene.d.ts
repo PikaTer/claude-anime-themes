@@ -11,6 +11,19 @@ export type { Grip, Hold } from './held.js'
  */
 export function draw(scene: Scene, insets?: Insets, hold?: Hold, festive?: boolean): string
 
+/**
+ * A settled scene (Ina asleep or waiting, no takodachi at work, no show on) as
+ * it ends up once all it plays is over; `undefined` while something still moves.
+ */
+export function still(scene: Scene): Scene | undefined
+
+/**
+ * A settled scene's backdrop with no animation in its markup at all, looking as
+ * the played scene ends; `undefined` while the scene still moves. The desktop
+ * app redraws a backdrop holding any animation every frame, paused or not.
+ */
+export function drawStill(scene: Scene, insets?: Insets, hold?: Hold, festive?: boolean): string | undefined
+
 /** Whether a session started at `ms` (epoch milliseconds), with this id, is festive: November or December, and one id in two. */
 export function festiveSession(ms: number, id: string): boolean
 

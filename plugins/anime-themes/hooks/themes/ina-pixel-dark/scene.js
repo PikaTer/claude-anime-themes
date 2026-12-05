@@ -788,6 +788,46 @@ export function draw(scene, { left = 0, right = 0 } = {}, grips = HOLD, festive 
   )
 }
 
+/**
+ * A scene that has settled, as it ends up once all it plays is over: Ina asleep
+ * or waiting, no takodachi at work and no show on. `undefined` while something
+ * still moves. A doze ends asleep, as nerd Ina, Ao-chan gone home.
+ */
+export function still(scene) {
+  if (playing(scene) !== null || !(asleep(scene) || scene.ina === 'wait') || scene.takos.some(tako => tako.phase !== 'out')) {
+    return undefined
+  }
+  const dozed = scene.ina === 'doze'
+
+  return {
+    ...scene,
+    ina: dozed ? 'sleep' : scene.ina,
+    form: dozed ? 'nerd' : scene.form,
+    face: dozed ? 'plain' : scene.face,
+    ao: dozed ? false : scene.ao,
+    special: null,
+    takos: [],
+  }
+}
+
+/**
+ * A settled scene drawn with no animation in it at all: not a declaration, not a
+ * keyframe. The desktop app redraws a backdrop whose markup holds any animation
+ * every frame, even one that is paused or long over, which at 5K kept about half
+ * of the GPU busy while Ina slept. Every moving part has its resting place in the
+ * plain markup, as for reduced motion, so it looks as the played scene ends.
+ * `undefined` while the scene still moves (see `still`).
+ */
+export function drawStill(scene, insets, grips = HOLD, festive = false) {
+  const settled = still(scene)
+
+  return settled === undefined
+    ? undefined
+    : draw(settled, insets, grips, festive)
+        .replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+        .replace(/animation(?:-[a-z-]+)?:[^;}"]*;?/g, '')
+}
+
 export const ASLEEP = { ina: 'sleep', cue: 'none', seed: 0, form: 'nerd', face: 'plain', hair: 'classic', ao: false, special: null, takos: [] }
 
 const working = scene => scene.ina === 'wake' || scene.ina === 'work'
